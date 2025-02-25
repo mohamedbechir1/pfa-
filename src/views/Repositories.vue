@@ -12,8 +12,12 @@
   
       <div v-if="repos.length > 0">
         <ul class="list-group">
+
           <li v-for="repo in repos" :key="repo.id" class="list-group-item d-flex justify-content-between align-items-center">
-            <a :href="repo.html_url" target="_blank" class="text-decoration-none">{{ repo.name }}</a>
+            <router-link :to="{ name: 'repoDetails', params: { repoName: repo.name } }">
+            {{ repo.name }}
+          </router-link>
+
             <span class="badge bg-secondary">{{ repo.language }}</span>
           </li>
         </ul>
@@ -51,6 +55,7 @@
   
           const response = await githubService.getRepositories(localStorage.getItem('username')); 
           this.repos = response.data;
+          console.log(this.repos) ;
         } catch (error) {
           console.error('Error fetching repositories', error);
           this.error = 'Error fetching repositories';

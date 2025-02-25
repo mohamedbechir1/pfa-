@@ -11,4 +11,14 @@ export default {
       throw error; 
     });
   },
+  async getRepoDetails(username, repo) {
+    try {
+      const response = await axios.get(`${API_URL}?username=${username}?repo=${repo}`);
+      console.log(response.data) ;
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching repository details:', error);
+      throw error;
+    }
+  }
 };
