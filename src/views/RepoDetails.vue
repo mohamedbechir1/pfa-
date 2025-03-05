@@ -16,8 +16,14 @@
             <li class="list-group-item"><strong>Created at:</strong> {{ new Date(repo.created_at).toLocaleDateString() }}</li>
             <li class="list-group-item"><strong>Last pushed:</strong> {{ new Date(repo.pushed_at).toLocaleDateString() }}</li>
           </ul>
-          <a :href="repo.html_url" target="_blank" class="btn btn-primary mt-3 animate-hover">View on GitHub</a>
-          <router-link to="/repos" class="btn btn-secondary mt-3 ms-2 animate-hover">Back to Repos</router-link>
+          <div class="d-flex gap-2 mt-3">
+
+            <router-link :to= "{name:'analyse', params:repoName}" class="btn btn-primary mt-3 ms-2 animate-hover" >Analyse Repository ?</router-link>
+            <a :href="repo.html_url" target="_blank" class="btn btn-primary mt-3 animate-hover">View on GitHub</a>
+
+            <router-link to="/repos" class="btn btn-secondary mt-3 ms-2 animate-hover">Back to Repos</router-link>
+          
+          </div>
         </div>
       </div>
       <div v-else class="alert alert-danger">Repository not found.</div>

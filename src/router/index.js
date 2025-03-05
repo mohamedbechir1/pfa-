@@ -4,6 +4,7 @@ import Login from '@/components/Login.vue';
 import GitHubCallback from '@/components/GitHubCallback.vue';
 import Repositories from '@/views/Repositories.vue';
 import RepoDetails from '@/views/RepoDetails.vue';
+import Analyse from '@/views/Analyse.vue';
 const routes = [
     { 
         path: '/',
@@ -28,6 +29,12 @@ const routes = [
         path: '/repo/:repoName',
         name: 'repoDetails',
         component: RepoDetails,
+        props:true
+      },
+      {
+        path:'/analyse/:repoName',
+        name:'analyse',
+        component:Analyse,
         props:true
       }
       
