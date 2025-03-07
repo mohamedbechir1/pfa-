@@ -85,7 +85,12 @@ import sonarqubeService from '@/services/sonarqubeService';
           console.log(url_github) ;
           console.log(this.sonarProjectName) ;
           await jenkinsService.runJenkinsJob(url_github,this.sonarProjectName) ;
-          this.checkJobStatus();
+
+          setTimeout(() => {
+            this.checkJobStatus();
+          }, 5000);
+
+
         }
         catch(error)
         {
@@ -93,27 +98,35 @@ import sonarqubeService from '@/services/sonarqubeService';
         }
       } ,
       async checkJobStatus() {
-          try {
+        try {
             const jobName = this.sonarProjectName; 
 
-            const interval = setInterval(async () => {
-              const response = await jenkinsService.getJobStatus();
 
-              if (response.status === 'SUCCESS') {
-                this.jobStatus = 'Terminé avec succès';
-                clearInterval(interval);
-              } else if (response.status === 'FAILURE') {
-                this.jobStatus = 'Échec du job';
-                clearInterval(interval);
-              } else if (response.status === 'RUNNING') {
-                this.jobStatus = 'En cours d\'exécution...';
-              }
-            }, 2000); 
-          } catch (error) {
-            console.log(error);
-            this.jobStatus = 'Erreur lors de la récupération du statut';
-          }
-      }
+                const interval = setInterval(async () => {
+                    try {
+                        let response = await jenkinsService.getJobStatus();
+                        console.log("Statut récupéré:", response.status); 
+
+                        if (response.status === 'SUCCESS') {
+                            this.jobStatus = 'Terminé avec succès';
+                        } else if (response.status === 'FAILURE') {
+                            this.jobStatus = 'Échec du job';
+                        } else {
+                            this.jobStatus = 'En cours d\'exécution...';
+                        }
+                    } catch (error) {
+                        console.error("Erreur lors de la récupération du statut Jenkins:", error);
+                        this.jobStatus = 'Erreur lors de la récupération du statut';
+                        clearInterval(interval); 
+                    }
+                }, 2000); 
+            } catch (error) {
+                console.log(error);
+                this.jobStatus = 'Erreur lors de la récupération du statut';
+            }
+        }
+
+
 
     }
   };

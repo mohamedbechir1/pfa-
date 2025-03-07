@@ -25,7 +25,10 @@ export default {
     async getJobStatus() {
         try {
           const response = await axios.get(`${API_URL}/statusJob`  );
-          return { status: response.data.result || "RUNNING" };
+
+          console.log(response.data) ;
+
+          return { status: response.data.status || "RUNNING" };
         } catch (error) {
           console.error("Erreur lors de la récupération du statut Jenkins:", error.message);
           throw error;
