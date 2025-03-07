@@ -21,24 +21,33 @@
             >
           </div>
   
-          <div class="text-center">
+         
+        </form>
+
+        <div class="text-center">
             <button @click="startAnalysis" class="btn btn-primary animate-hover">
               Start Analysis
             </button>
           </div>
-        </form>
+
+
+          <p class="text-center fw-bold mt-3">{{ jobStatus }}</p>
+
+          
       </div>
     </div>
   </template>
   
   <script>
+import jenkinsService from '@/services/jenkinsService';
 import sonarqubeService from '@/services/sonarqubeService';
 
   export default {
     props: ['repoName'],  
     data() {
       return {
-        sonarProjectName: ''  
+        sonarProjectName: ''  ,
+        jobStatus: 'En attente...'
       };
     },
     methods: 
@@ -55,7 +64,10 @@ import sonarqubeService from '@/services/sonarqubeService';
 
             const projects = await sonarqubeService.getSonarQubeProjects(authToken) ;
 
-            console.log(projects) ;
+            console.log(projects.components) ;
+
+            await this.runJob();
+
         }
         catch(error)
         {
@@ -63,7 +75,46 @@ import sonarqubeService from '@/services/sonarqubeService';
         }
         
         
-      } 
+      }  ,
+
+      async runJob()
+      {
+        try{
+          const username = localStorage.getItem("username") ;
+          const url_github = "https://github.com/"+username+"/"+this.repoName ;
+          console.log(url_github) ;
+          console.log(this.sonarProjectName) ;
+          await jenkinsService.runJenkinsJob(url_github,this.sonarProjectName) ;
+          this.checkJobStatus();
+        }
+        catch(error)
+        {
+          console.log(error) ;
+        }
+      } ,
+      async checkJobStatus() {
+          try {
+            const jobName = this.sonarProjectName; 
+
+            const interval = setInterval(async () => {
+              const response = await jenkinsService.getJobStatus();
+
+              if (response.status === 'SUCCESS') {
+                this.jobStatus = 'Terminé avec succès';
+                clearInterval(interval);
+              } else if (response.status === 'FAILURE') {
+                this.jobStatus = 'Échec du job';
+                clearInterval(interval);
+              } else if (response.status === 'RUNNING') {
+                this.jobStatus = 'En cours d\'exécution...';
+              }
+            }, 2000); 
+          } catch (error) {
+            console.log(error);
+            this.jobStatus = 'Erreur lors de la récupération du statut';
+          }
+      }
+
     }
   };
   </script>
