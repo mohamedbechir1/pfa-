@@ -1,7 +1,7 @@
 <template>
     <div class="container mt-5">
       <div class="card shadow-lg p-4 sonar-card">
-        <h2 class="text-center mb-4">SAST Analysis</h2>
+        <h2 class="text-center mb-4">Analyse your code !</h2>
         
         <form >
           <div class="mb-3">
@@ -32,6 +32,18 @@
 
 
           <p class="text-center fw-bold mt-3">{{ jobStatus }}</p>
+
+
+            <div class="text-center mt-4" >
+              <div class="alert alert-success fw-semibold" role="alert">
+                 Analyse terminée avec succès. Vous pouvez maintenant consulter le rapport !
+              </div>
+
+              <button @click="showReport" class="btn btn-outline-primary btn-lg mt-2">
+                <i class="bi bi-file-earmark-bar-graph-fill me-2"></i> Voir le rapport
+              </button>
+          </div>
+
 
           
       </div>
@@ -66,7 +78,10 @@ import sonarqubeService from '@/services/sonarqubeService';
 
             console.log(projects.components) ;
 
-            await this.runJob();
+           // await this.runJob();
+          
+
+
 
         }
         catch(error)
@@ -124,7 +139,15 @@ import sonarqubeService from '@/services/sonarqubeService';
                 console.log(error);
                 this.jobStatus = 'Erreur lors de la récupération du statut';
             }
-        }
+        } ,
+
+        showReport() {
+          this.$router.push({
+            name: 'reportAnalyse',
+            params: { project: this.sonarProjectName }
+          });
+      }
+
 
 
 
@@ -134,8 +157,8 @@ import sonarqubeService from '@/services/sonarqubeService';
   
   <style scoped>
   .sonar-card {
-    max-width:900px;
-    max-height: 650px;
+    max-width:1200px;
+    max-height: 850px;
     margin: auto;
     border-radius: 12px;
     background: #fff;
