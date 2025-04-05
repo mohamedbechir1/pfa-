@@ -65,6 +65,35 @@ async login()
     {
         console.log(error) ;
     }
- }
+ } ,
+
+
+ async  createSonarProject(authToken, repoName) {
+    if (!authToken || !repoName) {
+        throw new Error('Missing authToken or repoName');
+    }
+
+    const params = {
+        name: repoName,
+        project: repoName
+    };
+
+    try {
+        const response = await axios.post(
+            `${API_URL}/create-project?authToken=${authToken}`,
+            params
+        );
+
+        console.log(' Project created:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error(' Failed to create project:', error.response?.data || error.message);
+        throw error;
+    }
+}
+
+
+
+
 } ;
 

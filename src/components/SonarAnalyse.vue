@@ -9,17 +9,7 @@
             <input type="text" class="form-control" :value="repoName" readonly>
           </div>
   
-          <div class="mb-3">
-            <label for="sonarProject" class="form-label fw-bold">Sonar Project Name:</label>
-            <input 
-              type="text" 
-              id="sonarProject" 
-              class="form-control" 
-              v-model="sonarProjectName"
-              placeholder="Enter SonarQube project name" 
-              required
-            >
-          </div>
+         
   
          
         </form>
@@ -58,7 +48,6 @@ import sonarqubeService from '@/services/sonarqubeService';
     props: ['repoName'],  
     data() {
       return {
-        sonarProjectName: ''  ,
         jobStatus: 'En attente...'
       };
     },
@@ -76,14 +65,28 @@ import sonarqubeService from '@/services/sonarqubeService';
 
             const projects = await sonarqubeService.getSonarQubeProjects(authToken) ;
 
+           
+
             console.log(projects.components) ;
 
-           // await this.runJob();
+            const exists = projects.components.some(project => project.key === this.repoName);
+
+            
+
+            if(!exists)
+            {
+              await sonarqubeService.createSonarProject(authToken , this.repoName ) ;
+            }
+
+
+
+            await this.runJob();
           
 
 
 
         }
+
         catch(error)
         {
             console.log(error) ;
@@ -98,8 +101,9 @@ import sonarqubeService from '@/services/sonarqubeService';
           const username = localStorage.getItem("username") ;
           const url_github = "https://github.com/"+username+"/"+this.repoName ;
           console.log(url_github) ;
-          console.log(this.sonarProjectName) ;
-          await jenkinsService.runJenkinsJob(url_github,this.sonarProjectName) ;
+
+
+          await jenkinsService.runJenkinsJob(url_github,this.repoName) ;
 
           setTimeout(() => {
             this.checkJobStatus();
@@ -144,7 +148,7 @@ import sonarqubeService from '@/services/sonarqubeService';
         showReport() {
           this.$router.push({
             name: 'reportAnalyse',
-            params: { project: this.sonarProjectName }
+            params: { project: this.repoName }
           });
       }
 
