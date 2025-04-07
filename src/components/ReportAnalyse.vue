@@ -1,7 +1,7 @@
 <template>
     <div class="container mt-5">
       <div class="card shadow-lg p-4 report-card">
-        <h2 class="text-center mb-4">Résultat de l’analyse SAST</h2>
+        <h2 class="text-center mb-4">Report Analysis Vulnerabilies</h2>
   
        
   
@@ -30,6 +30,13 @@
               Dernière analyse le {{ formatDate(reportQuality.period?.date) }}
             </p>
           </div>
+
+          <div class="text-center mt-4" v-if="reportData && reportQuality">
+          <button class="btn btn-outline-primary" @click="downloadPdf">
+            Télécharger en PDF
+          </button>
+        </div>
+
         </div>
   
         <div v-else class="text-center text-muted">
@@ -41,7 +48,8 @@
   
   <script>
   import sonarqubeService from "@/services/sonarqubeService";
-  
+  import html2pdf from "html2pdf.js";
+
   export default {
     name: "SastReport",
     props:['project'] ,
@@ -112,6 +120,22 @@
         const date = new Date(dateStr);
         return date.toLocaleString();
       },
+
+      downloadPdf() {
+        const element = this.$el.querySelector(".report-card");
+
+        const opt = {
+          margin:       0.5,
+          filename:     `rapport-sast-${this.project}.pdf`,
+          image:        { type: 'jpeg', quality: 0.98 },
+          html2canvas:  { scale: 2 },
+          jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+        };
+
+        html2pdf().from(element).set(opt).save();
+      }
+
+
     },
     mounted(){
         this.startAnalysis() ;

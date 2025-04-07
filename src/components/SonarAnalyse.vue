@@ -15,7 +15,7 @@
         </form>
 
         <div class="text-center">
-            <button @click="startAnalysis" class="btn btn-primary animate-hover">
+            <button @click="startAnalysis" class="btn primary-btn animate-hover">
               Start Analysis
             </button>
           </div>
@@ -24,7 +24,7 @@
           <p class="text-center fw-bold mt-3">{{ jobStatus }}</p>
 
 
-            <div class="text-center mt-4" >
+            <div class="text-center mt-4"  v-if="jobStatus=='Terminé avec succès' ">
               <div class="alert alert-success fw-semibold" role="alert">
                  Analyse terminée avec succès. Vous pouvez maintenant consulter le rapport !
               </div>
@@ -118,32 +118,41 @@ import sonarqubeService from '@/services/sonarqubeService';
       } ,
       async checkJobStatus() {
         try {
-            const jobName = this.sonarProjectName; 
+          const jobName = this.sonarProjectName;
 
+          const poll = async () => {
+            try {
+              const response = await jenkinsService.getJobStatus();
+              console.log("Statut récupéré:", response.status);
 
-                const interval = setInterval(async () => {
-                    try {
-                        let response = await jenkinsService.getJobStatus();
-                        console.log("Statut récupéré:", response.status); 
-
-                        if (response.status === 'SUCCESS') {
-                            this.jobStatus = 'Terminé avec succès';
-                        } else if (response.status === 'FAILURE') {
-                            this.jobStatus = 'Échec du job';
-                        } else {
-                            this.jobStatus = 'En cours d\'exécution...';
-                        }
-                    } catch (error) {
-                        console.error("Erreur lors de la récupération du statut Jenkins:", error);
-                        this.jobStatus = 'Erreur lors de la récupération du statut';
-                        clearInterval(interval); 
-                    }
-                }, 2000); 
+              if (response.status === 'SUCCESS') {
+                this.jobStatus = 'Terminé avec succès';
+                return; 
+              } else if (response.status === 'FAILURE') {
+                this.jobStatus = 'Échec du job';
+                return; 
+              } else {
+                this.jobStatus = 'En cours d\'exécution...';
+              }
             } catch (error) {
-                console.log(error);
-                this.jobStatus = 'Erreur lors de la récupération du statut';
+              console.error("Erreur lors de la récupération du statut Jenkins:", error);
+              this.jobStatus = 'Erreur lors de la récupération du statut';
+              return; 
             }
-        } ,
+
+            setTimeout(poll, 2000); 
+          };
+
+          await new Promise(resolve => setTimeout(resolve, 8000));
+
+          poll();
+
+        } catch (error) {
+          console.log(error);
+          this.jobStatus = 'Erreur lors de la récupération du statut';
+        }
+      }
+,
 
         showReport() {
           this.$router.push({
@@ -180,5 +189,17 @@ import sonarqubeService from '@/services/sonarqubeService';
     transform: scale(1.05);
     box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
   }
+
+  .primary-btn {
+    background: linear-gradient(to right, #be79df, #1b6ad1);
+    color: white;
+    border: none;
+  }
+  
+  .primary-btn:hover {
+    background: linear-gradient(to right, #a75ad4, #386eb4);
+    transform: translateY(-2px);
+  }
+  
   </style>
   

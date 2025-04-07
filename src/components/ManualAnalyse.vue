@@ -16,7 +16,7 @@
   
       <!-- Form to Input GitHub Repository URL -->
       <div v-else>
-        <form @submit.prevent="fetchRepository" class="form-inline">
+        <form @submit.prevent="startAnalysis" class="form-inline">
           <div class="mb-3">
             <label for="repoUrl" class="form-label d-block text-start mb-2">GitHub Repository URL</label>
             <input
@@ -29,7 +29,7 @@
             />
           </div>
   
-          <button type="submit" class="btn primary-btn mt-3">Fetch Repo Info</button>
+          <button type="submit" class="btn primary-btn mt-3">Start analyse Repo</button>
         </form>
   
         <!-- Displaying Repository Info -->
@@ -59,25 +59,45 @@
               </a>
             </div>
           </section>
+
         </div>
       </div>
+
+      <h4>{{ analysisStatus }}</h4>
+
+      <ReportAnalyse :project="repoName" v-if="showReport" />
+
+    
+
+
     </div>
   </template>
   
   <script>
-  import githubService from '@/services/githubService';
-  
+
+import jenkinsService from '@/services/jenkinsService';
+  import sonarqubeService from '@/services/sonarqubeService';
+  import ReportAnalyse from "@/components/ReportAnalyse.vue";
+
+
   export default {
+    components:{
+      ReportAnalyse,
+    },
     data() {
       return {
         repoUrl: '',
         repo: null,
         loading: false,
         error: null,
+        analysisStatus: 'En attente...',
+        repoName:'',
+        showReport:false
+        
       };
     },
     methods: {
-      async fetchRepository() {
+      async startAnalysis() {
         this.loading = true;
         this.error = null;
         this.repo = null;
@@ -92,11 +112,32 @@
         }
   
         const username = match[1];
-        const repoName = match[2];
-  
-        try {
-          const response = await githubService.getRepositoryInfo(username, repoName);
-          this.repo = response.data;
+         this.repoName = match[2];
+
+        try { 
+          const response = await sonarqubeService.login() ;
+            console.log(response) ;
+
+            const authToken = response.authToken ;
+            const projects = await sonarqubeService.getSonarQubeProjects(authToken) ;
+
+           
+
+            console.log(projects.components) ;
+
+            const exists = projects.components.some(project => project.key === this.repoName);
+
+            
+
+            if(!exists)
+            {
+              await sonarqubeService.createSonarProject(authToken , this.repoName ) ;
+            }
+
+            await this.runJob(this.repoName);
+            this.analysisStatus = 'En cours de test...';
+
+
         } catch (error) {
           console.error('Error fetching repository', error);
           this.error = 'Error fetching repository';
@@ -104,6 +145,53 @@
           this.loading = false;
         }
       },
+      
+
+      async runJob(repoName)
+      {
+
+        try{
+          
+          await jenkinsService.runJenkinsJob(this.repoUrl,repoName) ;
+
+                const pollStatus = async () => {
+                try {
+                  const buildStatus = await jenkinsService.getJobStatus(repoName);
+                  console.log('Statut du job Jenkins:', buildStatus.status);
+
+                  if (buildStatus.status === 'SUCCESS') {
+                    this.analysisStatus = 'Succès ';
+                    this.showReport=true ;
+                    return; 
+                  } else if (buildStatus.status === 'FAILURE') {
+                    this.analysisStatus = 'Échec ';
+                    return; 
+                  } else {
+                    this.analysisStatus = 'En cours de test...';
+                    setTimeout(pollStatus, 3000); 
+                  }
+                } catch (error) {
+                  console.error('Erreur lors du polling:', error);
+                  this.analysisStatus = 'Erreur ';
+                }
+                setTimeout(pollStatus, 2000); 
+
+              };
+
+                await new Promise(resolve => setTimeout(resolve, 8000));
+                pollStatus();
+             
+
+        }
+        catch(error)
+        {
+          console.log(error) ;
+        }
+      } ,
+
+      
+
+
     },
   };
   </script>
@@ -197,5 +285,9 @@
   .primary-btn:hover {
     background: linear-gradient(to right, #a75ad4, #386eb4);
     transform: translateY(-2px);
+  }
+
+  h4{
+    padding: 50px;
   }
   </style>

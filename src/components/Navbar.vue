@@ -25,6 +25,9 @@
             <li class="nav-item" v-if="isLoggedIn">
               <router-link to="/repos" class="nav-link" exact-active-class="active-link">Repositories</router-link>
             </li>
+            <li class="nav-item" >
+              <router-link to="/manual_test" class="nav-link" exact-active-class="active-link">Custom Analyse</router-link>
+            </li>
             <li class="nav-item" v-if="!isLoggedIn">
               <button class="btn btn-light me-2 animate-hover" @click="login">Login</button>
             </li>
