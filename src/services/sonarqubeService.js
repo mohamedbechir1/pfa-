@@ -90,6 +90,22 @@ async login()
         console.error(' Failed to create project:', error.response?.data || error.message);
         throw error;
     }
+} ,
+
+async getSeverity(authToken , project)
+{
+    if (!authToken || !project) {
+        throw new Error('Missing authToken or repoName');
+    }
+
+    try{
+        const response = await axios.get(`${API_URL}/severity-count?authToken=${authToken}&componentKeys=${project}`) ;
+        return response.data ;
+    }
+    catch(error)
+    {
+        console.log(error) ;
+    }
 }
 
 
