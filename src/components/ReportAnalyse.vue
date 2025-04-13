@@ -106,6 +106,8 @@ export default {
         this.reportQuality = quality.projectStatus;
         this.severityData = severity;
 
+        
+
 
       } catch (error) {
         console.error("Erreur d'analyse :", error);

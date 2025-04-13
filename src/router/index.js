@@ -7,6 +7,8 @@ import RepoDetails from '@/views/RepoDetails.vue';
 import Analyse from '@/views/Analyse.vue';
 import ReportAnalyse from '@/components/ReportAnalyse.vue';
 import ManualAnalyse from '@/components/ManualAnalyse.vue';
+import Reports from '@/views/Reports.vue';
+import ReportDetails from '@/views/ReportDetails.vue';
 const routes = [
     { 
         path: '/',
@@ -49,6 +51,17 @@ const routes = [
         path:'/manual_test',
         name:'manual_test',
         component:ManualAnalyse
+      },
+      {
+        path:'/reports',
+        name:'reports',
+        component:Reports
+      },
+      {
+        path:'/reportDetails/:reportId',
+        name:"reportDetails",
+        component:ReportDetails,
+        props:true
       }
       
 

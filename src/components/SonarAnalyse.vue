@@ -42,6 +42,7 @@
   
   <script>
 import jenkinsService from '@/services/jenkinsService';
+import reportService from '@/services/reportService';
 import sonarqubeService from '@/services/sonarqubeService';
 
   export default {
@@ -127,6 +128,7 @@ import sonarqubeService from '@/services/sonarqubeService';
 
               if (response.status === 'SUCCESS') {
                 this.jobStatus = 'Terminé avec succès';
+                await this.saveAnalyse() ;
                 return; 
               } else if (response.status === 'FAILURE') {
                 this.jobStatus = 'Échec du job';
@@ -151,8 +153,51 @@ import sonarqubeService from '@/services/sonarqubeService';
           console.log(error);
           this.jobStatus = 'Erreur lors de la récupération du statut';
         }
-      }
-,
+      },
+      
+     async saveAnalyse()
+      {
+        try{
+        const response = await sonarqubeService.login() ;
+
+        const authToken = response.authToken ;
+
+        const metrics = await sonarqubeService.getAnalysis(
+          authToken,
+          this.repoName
+        );
+        const quality = await sonarqubeService.isPassed(
+          authToken,
+          this.repoName
+        );
+        const severity = await sonarqubeService.getSeverity(
+          authToken,
+          this.repoName
+        );
+
+
+       const report  = {
+              username: localStorage.getItem("username"),
+              repoName: this.repoName,
+              reportData: metrics,
+              reportQuality: quality,
+              severityData: severity
+        };
+     
+          console.log(report) ;
+
+          const createResponse = await reportService.createReport(report) ;
+
+        }
+        catch(error)
+        {
+          console.log(error) ;
+        }
+
+        
+
+      },
+
 
         showReport() {
           this.$router.push({
