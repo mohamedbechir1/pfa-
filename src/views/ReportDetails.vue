@@ -34,7 +34,7 @@
             </div>
           </div>
   
-          <!-- Quality Status -->
+       
           <div class="status-section text-center mt-4">
             <h4 class="fw-bold">Statut Qualité</h4>
             <span :class="getStatusClass(reportQuality.status)">
@@ -45,7 +45,7 @@
             </p>
           </div>
   
-          <!-- Download PDF -->
+          
           <div class="text-center mt-4">
             <button class="btn btn-outline-primary" @click="downloadPdf">
               Télécharger en PDF
