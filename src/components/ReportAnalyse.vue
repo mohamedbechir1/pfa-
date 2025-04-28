@@ -4,7 +4,6 @@
       <h2 class="text-center mb-4">Report Analysis Vulnerabilities</h2>
 
       <div v-if="reportData && reportQuality" class="report-content">
-        <!-- Existing SonarQube Report Content -->
         <div class="row text-center mb-4">
           <h5>Code infos :</h5>
           <div
@@ -35,7 +34,6 @@
           </div>
         </div>
 
-        <!-- Quality Status -->
         <div class="status-section text-center mt-4">
           <h4 class="fw-bold">Statut Qualité</h4>
           <span :class="getStatusClass(reportQuality.status)">
@@ -46,11 +44,9 @@
           </p>
         </div>
 
-        <!-- Snyk Report Section -->
         <div v-if="reportSnyk" class="mt-5">
           <h4 class="fw-bold text-center mb-4">Snyk Vulnerabilities Report</h4>
           
-          <!-- Summary Card -->
           <div class="card mb-4">
             <div class="card-header bg-light">
               <h5 class="mb-0">Summary</h5>
@@ -82,7 +78,47 @@
             </div>
           </div>
 
-          <!-- Vulnerabilities List -->
+          <div class="card mb-4">
+            <div class="card-header bg-light">
+              <h5 class="mb-0">File Analysis Coverage</h5>
+            </div>
+            <div class="card-body">
+              <div class="row">
+                <div class="col-md-6 mb-3" v-for="(coverage, index) in reportSnyk.fileCoverage" :key="index">
+                  <div class="card h-100">
+                    <div class="card-body">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="card-title mb-0">
+                          <i :class="getLangIcon(coverage.lang)"></i> {{ coverage.lang }}
+                        </h5>
+                        <span class="badge" :class="getCoverageStatusClass(coverage.type)">
+                          {{ coverage.type }}
+                        </span>
+                      </div>
+                      <div class="progress mb-2" style="height: 20px;">
+                        <div 
+                          class="progress-bar" 
+                          :class="getCoverageProgressClass(coverage.type)"
+                          role="progressbar" 
+                          :style="{ width: calculateCoverageWidth(coverage) }" 
+                          :aria-valuenow="coverage.files" 
+                          aria-valuemin="0" 
+                          :aria-valuemax="totalFiles">
+                          {{ coverage.files }} files
+                        </div>
+                      </div>
+                      <p class="card-text small text-muted mb-0">
+                        <span :class="coverage.isSupported ? 'text-success' : 'text-danger'">
+                          {{ coverage.isSupported ? 'Supported' : 'Not Supported' }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-header bg-light">
               <h5 class="mb-0">Vulnerabilities Details</h5>
@@ -97,7 +133,6 @@
                     {{ vuln.level }}
                   </span>
                 </div>
-                
                 <div class="mt-2">
                   <p class="mb-1"><strong>File:</strong> {{ vuln.file }} (Line: {{ vuln.line }})</p>
                   <p class="mb-1"><strong>Rule:</strong> {{ vuln.ruleId }}</p>
@@ -109,13 +144,11 @@
                     </span>
                   </p>
                 </div>
-                
                 <button v-if="findRuleHelp(vuln.ruleId)" 
                         class="btn btn-sm btn-outline-info mt-2"
                         @click="toggleHelp(index)">
                   {{ showHelp[index] ? 'Hide Help' : 'Show Help' }}
                 </button>
-                
                 <div v-if="showHelp[index]" class="mt-3 p-2 bg-light rounded">
                   <div v-html="findRuleHelp(vuln.ruleId)"></div>
                 </div>
@@ -124,7 +157,6 @@
           </div>
         </div>
 
-        <!-- Download PDF -->
         <div class="text-center mt-4">
           <button class="btn btn-outline-primary" @click="downloadPdf">
             Télécharger en PDF
@@ -162,6 +194,10 @@ export default {
     orderedSeverities() {
       return ["blocker", "critical", "major", "minor", "info"];
     },
+    totalFiles() {
+      if (!this.reportSnyk?.fileCoverage) return 0;
+      return this.reportSnyk.fileCoverage.reduce((sum, cov) => sum + cov.files, 0);
+    }
   },
 
   methods: {
@@ -169,24 +205,12 @@ export default {
       try {
         const response = await sonarqubeService.login();
         const authToken = response.authToken;
-
-        const metrics = await sonarqubeService.getAnalysis(
-          authToken,
-          this.project
-        );
-        const quality = await sonarqubeService.isPassed(
-          authToken,
-          this.project
-        );
-        const severity = await sonarqubeService.getSeverity(
-          authToken,
-          this.project
-        );
-
+        const metrics = await sonarqubeService.getAnalysis(authToken, this.project);
+        const quality = await sonarqubeService.isPassed(authToken, this.project);
+        const severity = await sonarqubeService.getSeverity(authToken, this.project);
         this.reportData = metrics.component;
         this.reportQuality = quality.projectStatus;
         this.severityData = severity;
-
       } catch (error) {
         console.error("Erreur d'analyse :", error);
       }
@@ -194,46 +218,31 @@ export default {
 
     getIcon(metric) {
       switch (metric) {
-        case "coverage":
-          return "bi bi-pie-chart-fill text-primary";
-        case "complexity":
-          return "bi bi-graph-up-arrow text-warning";
-        case "ncloc":
-          return "bi bi-file-earmark-code text-info";
-        case "violations":
-          return "bi bi-exclamation-triangle-fill text-danger";
-        default:
-          return "bi bi-question-circle";
+        case "coverage": return "bi bi-pie-chart-fill text-primary";
+        case "complexity": return "bi bi-graph-up-arrow text-warning";
+        case "ncloc": return "bi bi-file-earmark-code text-info";
+        case "violations": return "bi bi-exclamation-triangle-fill text-danger";
+        default: return "bi bi-question-circle";
       }
     },
 
     getSeverityIcon(severity) {
       switch (severity) {
-        case "blocker":
-          return "bi bi-x-octagon-fill text-danger";
-        case "critical":
-          return "bi bi-exclamation-octagon-fill text-warning";
-        case "major":
-          return "bi bi-exclamation-triangle-fill text-warning";
-        case "minor":
-          return "bi bi-info-circle-fill text-info";
-        case "info":
-          return "bi bi-lightbulb-fill text-secondary";
-        default:
-          return "bi bi-question-circle";
+        case "blocker": return "bi bi-x-octagon-fill text-danger";
+        case "critical": return "bi bi-exclamation-octagon-fill text-warning";
+        case "major": return "bi bi-exclamation-triangle-fill text-warning";
+        case "minor": return "bi bi-info-circle-fill text-info";
+        case "info": return "bi bi-lightbulb-fill text-secondary";
+        default: return "bi bi-question-circle";
       }
     },
 
     getStatusClass(status) {
       switch (status) {
-        case "OK":
-          return "badge bg-success";
-        case "ERROR":
-          return "badge bg-danger";
-        case "WARN":
-          return "badge bg-warning text-dark";
-        default:
-          return "badge bg-secondary";
+        case "OK": return "badge bg-success";
+        case "ERROR": return "badge bg-danger";
+        case "WARN": return "badge bg-warning text-dark";
+        default: return "badge bg-secondary";
       }
     },
 
@@ -277,7 +286,8 @@ export default {
             line: result.locations[0].physicalLocation.region.startLine,
             priorityScore: result.properties.priorityScore,
             isAutofixable: result.properties.isAutofixable || false
-          }))
+          })),
+          fileCoverage: response.runs[0].properties.coverage
         };
       } catch (error) {
         console.error("Error fetching Snyk report:", error);
@@ -308,34 +318,52 @@ export default {
 
     getSeverityBadgeClass(severity) {
       switch (severity.toLowerCase()) {
-        case 'error':
-        case 'critical':
-        case 'high':
-          return 'bg-danger';
-        case 'warning':
-        case 'medium':
-          return 'bg-warning text-dark';
-        case 'low':
-          return 'bg-info';
-        default:
-          return 'bg-secondary';
+        case 'error': case 'critical': case 'high': return 'bg-danger';
+        case 'warning': case 'medium': return 'bg-warning text-dark';
+        case 'low': return 'bg-info';
+        default: return 'bg-secondary';
       }
     },
 
     getSeverityTextClass(severity) {
       switch (severity.toLowerCase()) {
-        case 'error':
-        case 'critical':
-        case 'high':
-          return 'text-danger';
-        case 'warning':
-        case 'medium':
-          return 'text-warning';
-        case 'low':
-          return 'text-info';
-        default:
-          return 'text-muted';
+        case 'error': case 'critical': case 'high': return 'text-danger';
+        case 'warning': case 'medium': return 'text-warning';
+        case 'low': return 'text-info';
+        default: return 'text-muted';
       }
+    },
+
+    getLangIcon(lang) {
+      const icons = {
+        'Python': 'bi-filetype-py',
+        'HTML': 'bi-filetype-html',
+        'XML': 'bi-filetype-xml',
+        'JavaScript': 'bi-filetype-js',
+        'Java': 'bi-filetype-java'
+      };
+      return icons[lang] || 'bi-file-earmark-text';
+    },
+
+    getCoverageStatusClass(type) {
+      return {
+        'SUPPORTED': 'bg-success',
+        'FAILED_PARSING': 'bg-warning text-dark',
+        'UNSUPPORTED': 'bg-secondary'
+      }[type] || 'bg-info';
+    },
+
+    getCoverageProgressClass(type) {
+      return {
+        'SUPPORTED': 'bg-success',
+        'FAILED_PARSING': 'bg-warning',
+        'UNSUPPORTED': 'bg-secondary'
+      }[type] || 'bg-info';
+    },
+
+    calculateCoverageWidth(coverage) {
+      if (!this.totalFiles) return '0%';
+      return `${(coverage.files / this.totalFiles) * 100}%`;
     }
   },
 

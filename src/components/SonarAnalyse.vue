@@ -176,13 +176,19 @@ import sonarqubeService from '@/services/sonarqubeService';
           this.repoName
         );
 
+          
+        // 
+      
+        let dataSnyk = await  this.getSnykReport() ;
+        console.log(dataSnyk) ;
 
        const report  = {
               username: localStorage.getItem("username"),
               repoName: this.repoName,
               reportData: metrics,
               reportQuality: quality,
-              severityData: severity
+              severityData: severity,
+              reportSnyk:dataSnyk
         };
      
           console.log(report) ;
@@ -198,6 +204,38 @@ import sonarqubeService from '@/services/sonarqubeService';
         
 
       },
+      async getSnykReport() {
+      try {
+        const response = await jenkinsService.getReport();
+        let reportSnyk = {
+          metadata: {
+            tool: response.runs[0].tool.driver.name,
+            version: response.runs[0].tool.driver.version
+          },
+          rules: response.runs[0].tool.driver.rules.map(rule => ({
+            id: rule.id,
+            name: rule.name,
+            description: rule.shortDescription.text,
+            help: rule.help.markdown,
+            severity: rule.defaultConfiguration.level
+          })),
+          vulnerabilities: response.runs[0].results.map(result => ({
+            ruleId: result.ruleId,
+            level: result.level,
+            message: result.message.text,
+            file: result.locations[0].physicalLocation.artifactLocation.uri,
+            line: result.locations[0].physicalLocation.region.startLine,
+            priorityScore: result.properties.priorityScore,
+            isAutofixable: result.properties.isAutofixable || false
+          })),
+          fileCoverage: response.runs[0].properties.coverage
+        };
+        return reportSnyk ;
+
+      } catch (error) {
+        console.error("Error fetching Snyk report:", error);
+      }
+    },
 
 
         showReport() {
