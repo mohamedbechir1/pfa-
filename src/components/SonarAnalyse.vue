@@ -54,7 +54,7 @@ import sonarqubeService from '@/services/sonarqubeService';
     },
     methods: 
     {
-
+      
 
      async startAnalysis() {
         
@@ -128,6 +128,7 @@ import sonarqubeService from '@/services/sonarqubeService';
 
               if (response.status === 'SUCCESS') {
                 this.jobStatus = 'Terminé avec succès';
+                jenkinsService.getReport();
                 await this.saveAnalyse() ;
                 return; 
               } else if (response.status === 'FAILURE') {

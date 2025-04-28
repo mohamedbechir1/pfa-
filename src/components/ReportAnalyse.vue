@@ -4,6 +4,7 @@
       <h2 class="text-center mb-4">Report Analysis Vulnerabilities</h2>
 
       <div v-if="reportData && reportQuality" class="report-content">
+        <!-- Existing SonarQube Report Content -->
         <div class="row text-center mb-4">
           <h5>Code infos :</h5>
           <div
@@ -45,6 +46,84 @@
           </p>
         </div>
 
+        <!-- Snyk Report Section -->
+        <div v-if="reportSnyk" class="mt-5">
+          <h4 class="fw-bold text-center mb-4">Snyk Vulnerabilities Report</h4>
+          
+          <!-- Summary Card -->
+          <div class="card mb-4">
+            <div class="card-header bg-light">
+              <h5 class="mb-0">Summary</h5>
+            </div>
+            <div class="card-body">
+              <div class="row text-center">
+                <div class="col-md-4 mb-3">
+                  <div class="metric-box">
+                    <i class="bi bi-shield-fill text-primary metric-icon"></i>
+                    <h5 class="mt-2">Total Issues</h5>
+                    <p class="fw-bold">{{ reportSnyk.vulnerabilities.length }}</p>
+                  </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                  <div class="metric-box">
+                    <i class="bi bi-exclamation-triangle-fill text-warning metric-icon"></i>
+                    <h5 class="mt-2">High Severity</h5>
+                    <p class="fw-bold">{{ countBySeverity('high') }}</p>
+                  </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                  <div class="metric-box">
+                    <i class="bi bi-check-circle-fill text-success metric-icon"></i>
+                    <h5 class="mt-2">Fixable</h5>
+                    <p class="fw-bold">{{ countFixable() }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vulnerabilities List -->
+          <div class="card">
+            <div class="card-header bg-light">
+              <h5 class="mb-0">Vulnerabilities Details</h5>
+            </div>
+            <div class="card-body">
+              <div v-for="(vuln, index) in reportSnyk.vulnerabilities" :key="index" class="mb-4 p-3 border rounded">
+                <div class="d-flex justify-content-between align-items-start">
+                  <h5 :class="getSeverityTextClass(vuln.level)">
+                    {{ vuln.message || 'No title available' }}
+                  </h5>
+                  <span :class="getSeverityBadgeClass(vuln.level)" class="badge">
+                    {{ vuln.level }}
+                  </span>
+                </div>
+                
+                <div class="mt-2">
+                  <p class="mb-1"><strong>File:</strong> {{ vuln.file }} (Line: {{ vuln.line }})</p>
+                  <p class="mb-1"><strong>Rule:</strong> {{ vuln.ruleId }}</p>
+                  <p class="mb-1"><strong>Priority Score:</strong> {{ vuln.priorityScore }}</p>
+                  <p class="mb-1">
+                    <strong>Fixable:</strong> 
+                    <span :class="vuln.isAutofixable ? 'text-success' : 'text-danger'">
+                      {{ vuln.isAutofixable ? 'Yes' : 'No' }}
+                    </span>
+                  </p>
+                </div>
+                
+                <button v-if="findRuleHelp(vuln.ruleId)" 
+                        class="btn btn-sm btn-outline-info mt-2"
+                        @click="toggleHelp(index)">
+                  {{ showHelp[index] ? 'Hide Help' : 'Show Help' }}
+                </button>
+                
+                <div v-if="showHelp[index]" class="mt-3 p-2 bg-light rounded">
+                  <div v-html="findRuleHelp(vuln.ruleId)"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Download PDF -->
         <div class="text-center mt-4">
           <button class="btn btn-outline-primary" @click="downloadPdf">
@@ -61,6 +140,7 @@
 </template>
 
 <script>
+import jenkinsService from "@/services/jenkinsService";
 import sonarqubeService from "@/services/sonarqubeService";
 import html2pdf from "html2pdf.js";
 
@@ -73,6 +153,8 @@ export default {
       reportData: null,
       reportQuality: null,
       severityData: null,
+      reportSnyk: null,
+      showHelp: {}
     };
   },
 
@@ -88,7 +170,6 @@ export default {
         const response = await sonarqubeService.login();
         const authToken = response.authToken;
 
-      
         const metrics = await sonarqubeService.getAnalysis(
           authToken,
           this.project
@@ -105,9 +186,6 @@ export default {
         this.reportData = metrics.component;
         this.reportQuality = quality.projectStatus;
         this.severityData = severity;
-
-        
-
 
       } catch (error) {
         console.error("Erreur d'analyse :", error);
@@ -175,11 +253,96 @@ export default {
       };
       html2pdf().from(element).set(opt).save();
     },
+
+    async getSnykReport() {
+      try {
+        const response = await jenkinsService.getReport();
+        this.reportSnyk = {
+          metadata: {
+            tool: response.runs[0].tool.driver.name,
+            version: response.runs[0].tool.driver.version
+          },
+          rules: response.runs[0].tool.driver.rules.map(rule => ({
+            id: rule.id,
+            name: rule.name,
+            description: rule.shortDescription.text,
+            help: rule.help.markdown,
+            severity: rule.defaultConfiguration.level
+          })),
+          vulnerabilities: response.runs[0].results.map(result => ({
+            ruleId: result.ruleId,
+            level: result.level,
+            message: result.message.text,
+            file: result.locations[0].physicalLocation.artifactLocation.uri,
+            line: result.locations[0].physicalLocation.region.startLine,
+            priorityScore: result.properties.priorityScore,
+            isAutofixable: result.properties.isAutofixable || false
+          }))
+        };
+      } catch (error) {
+        console.error("Error fetching Snyk report:", error);
+      }
+    },
+
+    countBySeverity(severity) {
+      if (!this.reportSnyk) return 0;
+      return this.reportSnyk.vulnerabilities.filter(
+        v => v.level.toLowerCase() === severity.toLowerCase()
+      ).length;
+    },
+
+    countFixable() {
+      if (!this.reportSnyk) return 0;
+      return this.reportSnyk.vulnerabilities.filter(v => v.isAutofixable).length;
+    },
+
+    findRuleHelp(ruleId) {
+      if (!this.reportSnyk) return null;
+      const rule = this.reportSnyk.rules.find(r => r.id === ruleId);
+      return rule ? rule.help : null;
+    },
+
+    toggleHelp(index) {
+      this.$set(this.showHelp, index, !this.showHelp[index]);
+    },
+
+    getSeverityBadgeClass(severity) {
+      switch (severity.toLowerCase()) {
+        case 'error':
+        case 'critical':
+        case 'high':
+          return 'bg-danger';
+        case 'warning':
+        case 'medium':
+          return 'bg-warning text-dark';
+        case 'low':
+          return 'bg-info';
+        default:
+          return 'bg-secondary';
+      }
+    },
+
+    getSeverityTextClass(severity) {
+      switch (severity.toLowerCase()) {
+        case 'error':
+        case 'critical':
+        case 'high':
+          return 'text-danger';
+        case 'warning':
+        case 'medium':
+          return 'text-warning';
+        case 'low':
+          return 'text-info';
+        default:
+          return 'text-muted';
+      }
+    }
   },
 
   mounted() {
     this.startAnalysis();
-  },
+    this.getSnykReport();
+  }
 };
 </script>
 

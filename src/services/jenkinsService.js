@@ -33,6 +33,24 @@ export default {
           console.error("Erreur lors de la récupération du statut Jenkins:", error.message);
           throw error;
         }
-      }
+      },
+
+      async getReport() {
+        
+        try {
+          const response = await axios.get(`${API_URL}/getSnykReport`);
+
+          console.log(response.data) ;
+
+          return response.data;  
+
+        } 
+        catch (error) {
+          console.error('Erreur lors de la récupération du report :', error);
+          throw error;  
+        }
+      },
+
+
 
 };
