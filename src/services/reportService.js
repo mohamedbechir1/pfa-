@@ -42,6 +42,20 @@ export default {
         {
             console.log(error) ;
         }
-      }
+      },
+      async getReportByRepo(repo) {
+        try {
+
+            const response = await axios.get(`${API_URL}/reports?repoName=${repo}`);
+
+          console.log(response.data) ;
+
+            return response.data ;  
+
+        } catch (error) {
+          console.error("Erreur lors de la récupération du statut Jenkins:", error.message);
+          throw error;
+        }
+      } 
 
 };
