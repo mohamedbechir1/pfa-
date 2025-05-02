@@ -106,6 +106,23 @@ async getSeverity(authToken , project)
     {
         console.log(error) ;
     }
+},
+
+
+async getCodeIssues(authToken, project)
+{
+    if (!authToken || !project) {
+        throw new Error('Missing authToken or repoName');
+    }
+    try{
+        const response = await axios.get(`${API_URL}/issues?authToken=${authToken}&componentKeys=${project}`) ;
+        return response.data ;
+    }
+    catch(error)
+    {
+        console.log(error) ;
+    }
+
 }
 
 

@@ -130,6 +130,7 @@ export default {
 
         const response = await githubService.getRepositories(localStorage.getItem('username'));
         this.repos = response.data;
+        console.log(this.repos) ;
       } catch (error) {
         console.error('Error fetching repositories', error);
         this.error = 'Error fetching repositories. Please try again later.';

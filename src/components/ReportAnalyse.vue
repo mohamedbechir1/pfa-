@@ -34,6 +34,83 @@
           </div>
         </div>
 
+        <!-- New Issues Details Section -->
+        <div class="issues-section mt-4" v-if="this.issuesData.issues && this.issuesData.issues.length > 0">
+          <div class="card">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+              <h5 class="mb-0">Issues Details</h5>
+              <span class="badge bg-primary">{{ issuesData.length }} issues found</span>
+            </div>
+            <div class="card-body">
+              <div class="list-group">
+                <div v-for="(issue, index) in this.issuesData.issues" :key="index" class="list-group-item">
+                  <div 
+                    class="d-flex justify-content-between align-items-center cursor-pointer" 
+                    @click="toggleIssueDetails(index)"
+                  >
+                    <div>
+                      <span :class="getSeverityBadgeClass(issue.severity)" class="badge me-2">
+                        {{ issue.severity }}
+                      </span>
+                      <strong>{{ issue.message }}</strong>
+                    </div>
+                    <i 
+                      :class="{
+                        'bi bi-chevron-down': !expandedIssues[index],
+                        'bi bi-chevron-up': expandedIssues[index]
+                      }" 
+                      class="ms-2"
+                    ></i>
+                  </div>
+                  
+                  <div v-if="expandedIssues[index]" class="mt-3 p-3 bg-light rounded">
+                    <div class="row">
+                      <div class="col-md-6">
+                        <p><strong>File:</strong> {{ issue.component.replace('library-management-system:', '') }}</p>
+                        <p><strong>Line:</strong> {{ issue.line }}</p>
+                        <p><strong>Rule:</strong> {{ issue.rule }}</p>
+                        <p><strong>Type:</strong> {{ issue.type }}</p>
+                      </div>
+                      <div class="col-md-6">
+                        <p><strong>Status:</strong> {{ issue.status }}</p>
+                        <p><strong>Effort:</strong> {{ issue.effort }}</p>
+                        <p><strong>Created:</strong> {{ formatDate(issue.creationDate) }}</p>
+                        <p><strong>Updated:</strong> {{ formatDate(issue.updateDate) }}</p>
+                      </div>
+                    </div>
+                    
+                    <div v-if="issue.flows && issue.flows.length > 0" class="mt-3">
+                      <h6>Duplications Found:</h6>
+                      <ul class="list-group">
+                        <li 
+                          v-for="(flow, flowIndex) in issue.flows" 
+                          :key="flowIndex" 
+                          class="list-group-item"
+                        >
+                          <p v-for="(location, locIndex) in flow.locations" :key="locIndex">
+                            Line {{ location.textRange.startLine }}: {{ location.msg }}
+                          </p>
+                        </li>
+                      </ul>
+                    </div>
+                    
+                    <div class="mt-3">
+                      <span 
+                        v-for="(tag, tagIndex) in issue.tags" 
+                        :key="tagIndex" 
+                        class="badge bg-secondary me-1"
+                      >
+                        {{ tag }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- End of Issues Details Section -->
+
         <div class="status-section text-center mt-4">
           <h4 class="fw-bold">Statut Qualité</h4>
           <span :class="getStatusClass(reportQuality.status)">
@@ -186,7 +263,9 @@ export default {
       reportQuality: null,
       severityData: null,
       reportSnyk: null,
-      showHelp: {}
+      issuesData:null,
+      showHelp: {},
+      expandedIssues: {},
     };
   },
 
@@ -205,14 +284,28 @@ export default {
       try {
         const response = await sonarqubeService.login();
         const authToken = response.authToken;
+
+
         const metrics = await sonarqubeService.getAnalysis(authToken, this.project);
         const quality = await sonarqubeService.isPassed(authToken, this.project);
         const severity = await sonarqubeService.getSeverity(authToken, this.project);
+        const issues = await sonarqubeService.getCodeIssues(authToken,this.project) ;
+        console.log(issues) ;
+
         this.reportData = metrics.component;
         this.reportQuality = quality.projectStatus;
         this.severityData = severity;
-      } catch (error) {
+        this.issuesData = issues ;
+
+      } 
+      catch (error) {
         console.error("Erreur d'analyse :", error);
+      }
+    },
+    toggleIssueDetails(index) {
+      this.expandedIssues = {
+        ...this.expandedIssues,
+        [index]: !this.expandedIssues[index]
       }
     },
 
@@ -411,5 +504,47 @@ export default {
 .animate-hover:hover {
   transform: scale(1.05);
   box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+}
+.report-card {
+  border-radius: 15px;
+  border: none;
+}
+
+.metric-box {
+  padding: 15px;
+  border-radius: 10px;
+  background-color: #f8f9fa;
+  height: 100%;
+}
+
+.metric-icon {
+  font-size: 2rem;
+}
+
+.status-section span {
+  padding: 8px 20px;
+  border-radius: 20px;
+  font-weight: bold;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.issues-section {
+  margin-bottom: 20px;
+}
+
+.list-group-item {
+  transition: all 0.3s ease;
+}
+
+.list-group-item:hover {
+  background-color: #f8f9fa;
+}
+
+.badge {
+  font-size: 0.8em;
+  padding: 5px 10px;
 }
 </style>
