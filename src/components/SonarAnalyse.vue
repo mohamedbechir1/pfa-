@@ -1,44 +1,36 @@
 <template>
-    <div class="container mt-5">
-      <div class="card shadow-lg p-4 sonar-card">
-        <h2 class="text-center mb-4">Analyse your code !</h2>
-        
-        <form >
-          <div class="mb-3">
-            <label class="form-label fw-bold">Repository Name:</label>
-            <input type="text" class="form-control" :value="repoName" readonly>
-          </div>
-  
-         
-  
-         
-        </form>
+  <div class="container mt-5">
+    <div class="card shadow-lg p-4 sonar-card">
+      <h2 class="text-center mb-4 analysis-title">Analyze Your Code</h2>
+      
+      <form class="analysis-form">
+        <div class="mb-4 form-group">
+          <label class="form-label">Repository Name</label>
+          <input type="text" class="form-control repo-input" :value="repoName" readonly>
+        </div>
+      </form>
 
-        <div class="text-center">
-            <button @click="startAnalysis" class="btn primary-btn animate-hover">
-              Start Analysis
-            </button>
-          </div>
+      <div class="text-center action-section">
+        <button @click="startAnalysis" class="btn analysis-btn animate-hover">
+          <i class="bi bi-play-circle me-2"></i> Start Analysis
+        </button>
+      </div>
 
+      <p class="text-center status-message">{{ jobStatus }}</p>
 
-          <p class="text-center fw-bold mt-3">{{ jobStatus }}</p>
+      <div class="text-center mt-4" v-if="jobStatus=='Terminé avec succès'">
+        <div class="alert success-alert" role="alert">
+          <i class="bi bi-check-circle-fill me-2"></i>
+          Analysis completed successfully. You can now view the report!
+        </div>
 
-
-            <div class="text-center mt-4"  v-if="jobStatus=='Terminé avec succès' ">
-              <div class="alert alert-success fw-semibold" role="alert">
-                 Analyse terminée avec succès. Vous pouvez maintenant consulter le rapport !
-              </div>
-
-              <button @click="showReport" class="btn btn-outline-primary btn-lg mt-2">
-                <i class="bi bi-file-earmark-bar-graph-fill me-2"></i> Voir le rapport
-              </button>
-          </div>
-
-
-          
+        <button @click="showReport" class="btn report-btn mt-3">
+          <i class="bi bi-file-earmark-bar-graph-fill me-2"></i> View Report
+        </button>
       </div>
     </div>
-  </template>
+  </div>
+</template>
   
   <script>
 import jenkinsService from '@/services/jenkinsService';
@@ -176,6 +168,9 @@ import sonarqubeService from '@/services/sonarqubeService';
           this.repoName
         );
 
+
+        const issuesData = await sonarqubeService.getCodeIssues(authToken,this.repoName) ;
+
           
         // 
       
@@ -188,7 +183,8 @@ import sonarqubeService from '@/services/sonarqubeService';
               reportData: metrics,
               reportQuality: quality,
               severityData: severity,
-              reportSnyk:dataSnyk
+              reportSnyk:dataSnyk,
+              issuesData:issuesData
         };
      
           console.log(report) ;
@@ -254,36 +250,142 @@ import sonarqubeService from '@/services/sonarqubeService';
   
   <style scoped>
   .sonar-card {
-    max-width:1200px;
-    max-height: 850px;
+    max-width: 800px;
     margin: auto;
-    border-radius: 12px;
-    background: #fff;
+    border-radius: 16px;
+    background: #ffffff;
+    border: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    padding: 2.5rem;
   }
   
-  .form-control {
-    border-radius: 8px;
+  .analysis-title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 2rem;
+    letter-spacing: -0.5px;
+  }
+  
+  .analysis-form {
+    padding: 0 1.5rem;
+  }
+  
+  .form-group {
+    margin-bottom: 1.5rem;
+  }
+  
+  .form-label {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #4a5568;
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+  
+  .repo-input {
+    padding: 0.75rem 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 1rem;
+    background-color: #f8fafc;
+    transition: all 0.3s ease;
+  }
+  
+  .repo-input:focus {
+    border-color: #a0bcf8;
+    box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.2);
+    background-color: white;
+  }
+  
+  .action-section {
+    margin: 2rem 0;
+  }
+  
+  .analysis-btn {
+    background: linear-gradient(135deg, #8e2de2, #4a00e0);
+    color: white;
+    border: none;
+    padding: 0.75rem 2rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(74, 0, 224, 0.3);
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+  }
+  
+  .analysis-btn:hover {
+    background: linear-gradient(135deg, #7d26d1, #3a00b8);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(74, 0, 224, 0.4);
   }
   
   .animate-hover {
-    transition: transform 0.3s ease-in-out, box-shadow 0.3s;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
   }
   
-  .animate-hover:hover {
-    transform: scale(1.05);
-    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+  .status-message {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #4a5568;
+    margin-top: 1rem;
+    min-height: 1.5rem;
   }
-
-  .primary-btn {
-    background: linear-gradient(to right, #be79df, #1b6ad1);
+  
+  .success-alert {
+    background-color: #f0fff4;
+    border: 1px solid #c6f6d5;
+    color: #2f855a;
+    padding: 1rem 1.5rem;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    max-width: 90%;
+    margin: 0 auto;
+  }
+  
+  .report-btn {
+    background: white;
+    color: #4a00e0;
+    border: 2px solid #4a00e0;
+    padding: 0.75rem 2rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  }
+  
+  .report-btn:hover {
+    background: #4a00e0;
     color: white;
-    border: none;
-  }
-  
-  .primary-btn:hover {
-    background: linear-gradient(to right, #a75ad4, #386eb4);
     transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(74, 0, 224, 0.3);
   }
   
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .sonar-card {
+      padding: 1.5rem;
+    }
+    
+    .analysis-title {
+      font-size: 1.75rem;
+    }
+    
+    .analysis-btn, .report-btn {
+      padding: 0.65rem 1.5rem;
+      font-size: 1rem;
+    }
+    
+    .analysis-form {
+      padding: 0;
+    }
+  }
   </style>
-  

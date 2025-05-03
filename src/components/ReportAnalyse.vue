@@ -1,11 +1,11 @@
 <template>
   <div class="container mt-5">
     <div class="card shadow-lg p-4 report-card">
-      <h2 class="text-center mb-4">Report Analysis Vulnerabilities</h2>
+      <h2 class="text-center mb-4 report-title">Report Analysis Vulnerabilities</h2>
 
       <div v-if="reportData && reportQuality" class="report-content">
-        <div class="row text-center mb-4">
-          <h5>Code infos :</h5>
+        <div class="row text-center mb-5">
+          <h5 class="section-title">Code Metrics</h5>
           <div
             class="col-md-3 col-6 mb-3"
             v-for="(metric, index) in reportData.measures"
@@ -13,92 +13,92 @@
           >
             <div class="metric-box">
               <i :class="getIcon(metric.metric)" class="metric-icon"></i>
-              <h5 class="mt-2 text-capitalize">{{ metric.metric }}</h5>
-              <p class="fw-bold">{{ metric.value }}</p>
+              <h5 class="mt-3 metric-title">{{ metric.metric }}</h5>
+              <p class="metric-value">{{ metric.value }}</p>
             </div>
           </div>
         </div>
 
-        <div class="row text-center mb-4" v-if="severityData">
-          <h5>Severity :</h5>
+        <div class="row text-center mb-5" v-if="severityData">
+          <h5 class="section-title">Severity Distribution</h5>
           <div
             class="col-md-3 col-6 mb-3"
             v-for="severity in orderedSeverities"
             :key="severity"
           >
-            <div class="metric-box">
+            <div class="metric-box severity-box">
               <i :class="getSeverityIcon(severity)" class="metric-icon"></i>
-              <h5 class="mt-2 text-capitalize">{{ severity }}</h5>
-              <p class="fw-bold">{{ severityData[severity] }}</p>
+              <h5 class="mt-3 metric-title">{{ severity }}</h5>
+              <p class="metric-value">{{ severityData[severity] }}</p>
             </div>
           </div>
         </div>
 
-        <!-- New Issues Details Section -->
-        <div class="issues-section mt-4" v-if="this.issuesData.issues && this.issuesData.issues.length > 0">
-          <div class="card">
-            <div class="card-header bg-light d-flex justify-content-between align-items-center">
-              <h5 class="mb-0">Issues Details</h5>
-              <span class="badge bg-primary">{{ issuesData.length }} issues found</span>
+        <!-- Issues Details Section -->
+        <div class="issues-section mt-5" v-if="this.issuesData.issues && this.issuesData.issues.length > 0">
+          <div class="card issues-card">
+            <div class="card-header issues-header d-flex justify-content-between align-items-center">
+              <h5 class="mb-0 section-title">Issues Details</h5>
+              <span class="badge issue-count">{{ issuesData.length }} issues found</span>
             </div>
-            <div class="card-body">
-              <div class="list-group">
-                <div v-for="(issue, index) in this.issuesData.issues" :key="index" class="list-group-item">
+            <div class="card-body p-0">
+              <div class="list-group issue-list">
+                <div v-for="(issue, index) in this.issuesData.issues" :key="index" class="list-group-item issue-item">
                   <div 
-                    class="d-flex justify-content-between align-items-center cursor-pointer" 
+                    class="d-flex justify-content-between align-items-center cursor-pointer issue-summary" 
                     @click="toggleIssueDetails(index)"
                   >
                     <div>
-                      <span :class="getSeverityBadgeClass(issue.severity)" class="badge me-2">
+                      <span :class="getSeverityBadgeClass(issue.severity)" class="badge severity-badge me-3">
                         {{ issue.severity }}
                       </span>
-                      <strong>{{ issue.message }}</strong>
+                      <strong class="issue-message">{{ issue.message }}</strong>
                     </div>
                     <i 
                       :class="{
                         'bi bi-chevron-down': !expandedIssues[index],
                         'bi bi-chevron-up': expandedIssues[index]
                       }" 
-                      class="ms-2"
+                      class="ms-2 toggle-icon"
                     ></i>
                   </div>
                   
-                  <div v-if="expandedIssues[index]" class="mt-3 p-3 bg-light rounded">
+                  <div v-if="expandedIssues[index]" class="mt-3 p-4 issue-details">
                     <div class="row">
                       <div class="col-md-6">
-                        <p><strong>File:</strong> {{ issue.component.replace('library-management-system:', '') }}</p>
-                        <p><strong>Line:</strong> {{ issue.line }}</p>
-                        <p><strong>Rule:</strong> {{ issue.rule }}</p>
-                        <p><strong>Type:</strong> {{ issue.type }}</p>
+                        <p class="detail-item"><span class="detail-label">File:</span> {{ issue.component.replace('library-management-system:', '') }}</p>
+                        <p class="detail-item"><span class="detail-label">Line:</span> {{ issue.line }}</p>
+                        <p class="detail-item"><span class="detail-label">Rule:</span> {{ issue.rule }}</p>
+                        <p class="detail-item"><span class="detail-label">Type:</span> {{ issue.type }}</p>
                       </div>
                       <div class="col-md-6">
-                        <p><strong>Status:</strong> {{ issue.status }}</p>
-                        <p><strong>Effort:</strong> {{ issue.effort }}</p>
-                        <p><strong>Created:</strong> {{ formatDate(issue.creationDate) }}</p>
-                        <p><strong>Updated:</strong> {{ formatDate(issue.updateDate) }}</p>
+                        <p class="detail-item"><span class="detail-label">Status:</span> {{ issue.status }}</p>
+                        <p class="detail-item"><span class="detail-label">Effort:</span> {{ issue.effort }}</p>
+                        <p class="detail-item"><span class="detail-label">Created:</span> {{ formatDate(issue.creationDate) }}</p>
+                        <p class="detail-item"><span class="detail-label">Updated:</span> {{ formatDate(issue.updateDate) }}</p>
                       </div>
                     </div>
                     
-                    <div v-if="issue.flows && issue.flows.length > 0" class="mt-3">
-                      <h6>Duplications Found:</h6>
-                      <ul class="list-group">
+                    <div v-if="issue.flows && issue.flows.length > 0" class="mt-4">
+                      <h6 class="duplication-title">Duplications Found:</h6>
+                      <ul class="list-group duplication-list">
                         <li 
                           v-for="(flow, flowIndex) in issue.flows" 
                           :key="flowIndex" 
-                          class="list-group-item"
+                          class="list-group-item duplication-item"
                         >
-                          <p v-for="(location, locIndex) in flow.locations" :key="locIndex">
+                          <p v-for="(location, locIndex) in flow.locations" :key="locIndex" class="duplication-line">
                             Line {{ location.textRange.startLine }}: {{ location.msg }}
                           </p>
                         </li>
                       </ul>
                     </div>
                     
-                    <div class="mt-3">
+                    <div class="mt-3 tag-container">
                       <span 
                         v-for="(tag, tagIndex) in issue.tags" 
                         :key="tagIndex" 
-                        class="badge bg-secondary me-1"
+                        class="badge tag-badge me-2 mb-2"
                       >
                         {{ tag }}
                       </span>
@@ -109,70 +109,69 @@
             </div>
           </div>
         </div>
-        <!-- End of Issues Details Section -->
 
-        <div class="status-section text-center mt-4">
-          <h4 class="fw-bold">Statut Qualité</h4>
-          <span :class="getStatusClass(reportQuality.status)">
+        <div class="status-section text-center mt-5">
+          <h4 class="status-title">Quality Status</h4>
+          <span :class="getStatusClass(reportQuality.status)" class="status-badge">
             {{ reportQuality.status }}
           </span>
-          <p class="mt-2 text-muted">
-            Dernière analyse le {{ formatDate(reportQuality.period?.date) }}
+          <p class="last-analysis mt-2">
+            Last analyzed on {{ formatDate(reportQuality.period?.date) }}
           </p>
         </div>
 
         <div v-if="reportSnyk" class="mt-5">
-          <h4 class="fw-bold text-center mb-4">Snyk Vulnerabilities Report</h4>
+          <h4 class="text-center mb-5 section-title">Snyk Vulnerabilities Report</h4>
           
-          <div class="card mb-4">
-            <div class="card-header bg-light">
+          <div class="card summary-card mb-5">
+            <div class="card-header summary-header">
               <h5 class="mb-0">Summary</h5>
             </div>
             <div class="card-body">
               <div class="row text-center">
                 <div class="col-md-4 mb-3">
-                  <div class="metric-box">
-                    <i class="bi bi-shield-fill text-primary metric-icon"></i>
-                    <h5 class="mt-2">Total Issues</h5>
-                    <p class="fw-bold">{{ reportSnyk.vulnerabilities.length }}</p>
+                  <div class="metric-box summary-metric">
+                    <i class="bi bi-shield-fill metric-icon summary-icon"></i>
+                    <h5 class="mt-3 metric-title">Total Issues</h5>
+                    <p class="metric-value">{{ reportSnyk.vulnerabilities.length }}</p>
                   </div>
                 </div>
                 <div class="col-md-4 mb-3">
-                  <div class="metric-box">
-                    <i class="bi bi-exclamation-triangle-fill text-warning metric-icon"></i>
-                    <h5 class="mt-2">High Severity</h5>
-                    <p class="fw-bold">{{ countBySeverity('high') }}</p>
+                  <div class="metric-box summary-metric">
+                    <i class="bi bi-exclamation-triangle-fill metric-icon high-severity-icon"></i>
+                    <h5 class="mt-3 metric-title">High Severity</h5>
+                    <p class="metric-value">{{ countBySeverity('high') }}</p>
                   </div>
                 </div>
                 <div class="col-md-4 mb-3">
-                  <div class="metric-box">
-                    <i class="bi bi-check-circle-fill text-success metric-icon"></i>
-                    <h5 class="mt-2">Fixable</h5>
-                    <p class="fw-bold">{{ countFixable() }}</p>
+                  <div class="metric-box summary-metric">
+                    <i class="bi bi-check-circle-fill metric-icon fixable-icon"></i>
+                    <h5 class="mt-3 metric-title">Fixable</h5>
+                    <p class="metric-value">{{ countFixable() }}</p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="card mb-4">
-            <div class="card-header bg-light">
+          <div class="card coverage-card mb-5">
+            <div class="card-header coverage-header">
               <h5 class="mb-0">File Analysis Coverage</h5>
             </div>
             <div class="card-body">
               <div class="row">
-                <div class="col-md-6 mb-3" v-for="(coverage, index) in reportSnyk.fileCoverage" :key="index">
-                  <div class="card h-100">
+                <div class="col-md-6 mb-4" v-for="(coverage, index) in reportSnyk.fileCoverage" :key="index">
+                  <div class="card h-100 coverage-item">
                     <div class="card-body">
-                      <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h5 class="card-title mb-0">
-                          <i :class="getLangIcon(coverage.lang)"></i> {{ coverage.lang }}
+                      <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="card-title mb-0 coverage-language">
+                          <i :class="getLangIcon(coverage.lang)" class="me-2"></i> {{ coverage.lang }}
                         </h5>
-                        <span class="badge" :class="getCoverageStatusClass(coverage.type)">
+                        <span class="badge coverage-status" :class="getCoverageStatusClass(coverage.type)">
                           {{ coverage.type }}
                         </span>
                       </div>
-                      <div class="progress mb-2" style="height: 20px;">
+                      <div class="progress mb-3 coverage-progress">
                         <div 
                           class="progress-bar" 
                           :class="getCoverageProgressClass(coverage.type)"
@@ -184,8 +183,9 @@
                           {{ coverage.files }} files
                         </div>
                       </div>
-                      <p class="card-text small text-muted mb-0">
+                      <p class="card-text small coverage-support">
                         <span :class="coverage.isSupported ? 'text-success' : 'text-danger'">
+                          <i :class="coverage.isSupported ? 'bi bi-check-circle-fill' : 'bi bi-x-circle-fill'" class="me-1"></i>
                           {{ coverage.isSupported ? 'Supported' : 'Not Supported' }}
                         </span>
                       </p>
@@ -196,37 +196,39 @@
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-header bg-light">
+          <div class="card vulnerabilities-card">
+            <div class="card-header vulnerabilities-header">
               <h5 class="mb-0">Vulnerabilities Details</h5>
             </div>
             <div class="card-body">
-              <div v-for="(vuln, index) in reportSnyk.vulnerabilities" :key="index" class="mb-4 p-3 border rounded">
+              <div v-for="(vuln, index) in reportSnyk.vulnerabilities" :key="index" class="mb-4 p-4 vulnerability-item">
                 <div class="d-flex justify-content-between align-items-start">
-                  <h5 :class="getSeverityTextClass(vuln.level)">
+                  <h5 :class="getSeverityTextClass(vuln.level)" class="vulnerability-title">
                     {{ vuln.message || 'No title available' }}
                   </h5>
-                  <span :class="getSeverityBadgeClass(vuln.level)" class="badge">
+                  <span :class="getSeverityBadgeClass(vuln.level)" class="badge vulnerability-severity">
                     {{ vuln.level }}
                   </span>
                 </div>
-                <div class="mt-2">
-                  <p class="mb-1"><strong>File:</strong> {{ vuln.file }} (Line: {{ vuln.line }})</p>
-                  <p class="mb-1"><strong>Rule:</strong> {{ vuln.ruleId }}</p>
-                  <p class="mb-1"><strong>Priority Score:</strong> {{ vuln.priorityScore }}</p>
-                  <p class="mb-1">
-                    <strong>Fixable:</strong> 
+                <div class="mt-3 vulnerability-details">
+                  <p class="mb-2"><span class="detail-label">File:</span> {{ vuln.file }} (Line: {{ vuln.line }})</p>
+                  <p class="mb-2"><span class="detail-label">Rule:</span> {{ vuln.ruleId }}</p>
+                  <p class="mb-2"><span class="detail-label">Priority Score:</span> {{ vuln.priorityScore }}</p>
+                  <p class="mb-2">
+                    <span class="detail-label">Fixable:</span> 
                     <span :class="vuln.isAutofixable ? 'text-success' : 'text-danger'">
+                      <i :class="vuln.isAutofixable ? 'bi bi-check-circle-fill' : 'bi bi-x-circle-fill'" class="ms-1"></i>
                       {{ vuln.isAutofixable ? 'Yes' : 'No' }}
                     </span>
                   </p>
                 </div>
                 <button v-if="findRuleHelp(vuln.ruleId)" 
-                        class="btn btn-sm btn-outline-info mt-2"
+                        class="btn btn-sm help-button mt-3"
                         @click="toggleHelp(index)">
+                  <i :class="showHelp[index] ? 'bi bi-chevron-up' : 'bi bi-chevron-down'" class="me-1"></i>
                   {{ showHelp[index] ? 'Hide Help' : 'Show Help' }}
                 </button>
-                <div v-if="showHelp[index]" class="mt-3 p-2 bg-light rounded">
+                <div v-if="showHelp[index]" class="mt-3 p-3 help-content">
                   <div v-html="findRuleHelp(vuln.ruleId)"></div>
                 </div>
               </div>
@@ -234,15 +236,16 @@
           </div>
         </div>
 
-        <div class="text-center mt-4">
-          <button class="btn btn-outline-primary" @click="downloadPdf">
-            Télécharger en PDF
+        <div class="text-center mt-5">
+          <button class="btn download-btn" @click="downloadPdf">
+            <i class="bi bi-download me-2"></i> Download PDF
           </button>
         </div>
       </div>
 
-      <div v-else class="text-center text-muted">
-        <p>Aucun rapport généré pour le moment.</p>
+      <div v-else class="text-center text-muted no-report">
+        <i class="bi bi-file-earmark-excel no-report-icon"></i>
+        <p class="no-report-text">No report generated yet</p>
       </div>
     </div>
   </div>
@@ -468,83 +471,447 @@ export default {
 </script>
 
 <style scoped>
+/* Base Styles */
 .report-card {
-  max-width: 900px;
+  max-width: 1200px;
   margin: auto;
   border-radius: 16px;
-  background: #fdfdfd;
+  border: none;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  padding: 2.5rem;
 }
 
+.report-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #2c3e50;
+  margin-top: 1rem;
+  margin-bottom: 2rem;
+  letter-spacing: -0.5px;
+}
+
+.section-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #4a5568;
+  margin-bottom: 1.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Metric Boxes */
 .metric-box {
-  background: #f0f4f8;
+  background: white;
   border-radius: 12px;
-  padding: 20px;
-  transition: transform 0.3s ease;
+  padding: 25px 15px;
+  transition: all 0.3s ease;
+  border: 1px solid #e2e8f0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.03);
 }
 
 .metric-box:hover {
   transform: translateY(-5px);
-  box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  border-color: #cbd5e0;
 }
 
 .metric-icon {
-  font-size: 32px;
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
 }
 
-.status-section span {
-  font-size: 1.2rem;
-  padding: 8px 16px;
-  border-radius: 30px;
+.summary-icon {
+  color: #4299e1;
 }
 
-.animate-hover {
-  transition: transform 0.3s ease-in-out, box-shadow 0.3s;
+.high-severity-icon {
+  color: #e53e3e;
 }
 
-.animate-hover:hover {
-  transform: scale(1.05);
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+.fixable-icon {
+  color: #38a169;
 }
-.report-card {
-  border-radius: 15px;
+
+.metric-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #4a5568;
+  margin-bottom: 0.5rem;
+}
+
+.metric-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #2d3748;
+  margin-bottom: 0;
+}
+
+/* Severity Boxes */
+.severity-box {
+  border-top: 4px solid;
+}
+
+.severity-box[class*="blocker"] { border-color: #e53e3e; }
+.severity-box[class*="critical"] { border-color: #dd6b20; }
+.severity-box[class*="major"] { border-color: #d69e2e; }
+.severity-box[class*="minor"] { border-color: #38a169; }
+.severity-box[class*="info"] { border-color: #4299e1; }
+
+/* Issues Section */
+.issues-card {
   border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
-.metric-box {
-  padding: 15px;
-  border-radius: 10px;
-  background-color: #f8f9fa;
-  height: 100%;
+.issues-header {
+  background: #2c3e50;
+  color: white;
+  padding: 1rem 1.5rem;
+  border-bottom: none;
 }
 
-.metric-icon {
-  font-size: 2rem;
+.issue-count {
+  background: #4299e1;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.4rem 0.8rem;
+  border-radius: 50px;
 }
 
-.status-section span {
-  padding: 8px 20px;
-  border-radius: 20px;
-  font-weight: bold;
+.issue-list {
+  border-radius: 0 0 12px 12px;
 }
 
-.cursor-pointer {
-  cursor: pointer;
+.issue-item {
+  border: none;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 1.25rem 1.5rem;
+  transition: background-color 0.2s ease;
 }
 
-.issues-section {
-  margin-bottom: 20px;
+.issue-item:last-child {
+  border-bottom: none;
 }
 
-.list-group-item {
+.issue-item:hover {
+  background-color: #f8fafc;
+}
+
+.issue-summary {
+  padding: 0.5rem 0;
+}
+
+.severity-badge {
+  font-size: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 50px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.issue-message {
+  font-size: 1rem;
+  color: #2d3748;
+}
+
+.toggle-icon {
+  font-size: 1.1rem;
+  color: #718096;
+  transition: transform 0.2s ease;
+}
+
+.issue-details {
+  background: #f8fafc;
+  border-radius: 8px;
+  margin-top: 1rem;
+}
+
+.detail-item {
+  margin-bottom: 0.75rem;
+  font-size: 0.95rem;
+  color: #4a5568;
+}
+
+.detail-label {
+  font-weight: 600;
+  color: #2d3748;
+  margin-right: 0.5rem;
+}
+
+.duplication-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 1rem;
+}
+
+.duplication-list {
+  border-radius: 8px;
+}
+
+.duplication-item {
+  padding: 0.75rem 1rem;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 0.5rem;
+  border-radius: 6px;
+  background: white;
+}
+
+.duplication-line {
+  font-size: 0.9rem;
+  color: #4a5568;
+  margin-bottom: 0.25rem;
+}
+
+.tag-container {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tag-badge {
+  background: #e2e8f0;
+  color: #4a5568;
+  font-size: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 50px;
+  font-weight: 500;
+}
+
+/* Status Section */
+.status-section {
+  padding: 2rem;
+  background: #f8fafc;
+  border-radius: 12px;
+  margin: 2rem 0;
+}
+
+.status-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 1rem;
+}
+
+.status-badge {
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 0.5rem 1.5rem;
+  border-radius: 50px;
+  display: inline-block;
+}
+
+.last-analysis {
+  font-size: 0.95rem;
+  color: #718096;
+}
+
+/* Summary Card */
+.summary-card {
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.summary-header {
+  background: #2c3e50;
+  color: white;
+  padding: 1rem 1.5rem;
+  border-bottom: none;
+}
+
+.summary-metric {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+/* Coverage Card */
+.coverage-card {
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.coverage-header {
+  background: #2c3e50;
+  color: white;
+  padding: 1rem 1.5rem;
+  border-bottom: none;
+}
+
+.coverage-item {
+  border: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: transform 0.3s ease;
+}
+
+.coverage-item:hover {
+  transform: translateY(-3px);
+}
+
+.coverage-language {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.coverage-status {
+  font-size: 0.8rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 50px;
+  font-weight: 600;
+}
+
+.coverage-progress {
+  height: 40px;
+  border-radius: 5px;
+  background: #e2e8f0;
+}
+
+.coverage-progress .progress-bar {
+  border-radius: 5px;
+}
+
+.coverage-support {
+  font-weight: 500;
+}
+
+/* Vulnerabilities Card */
+.vulnerabilities-card {
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.vulnerabilities-header {
+  background: #2c3e50;
+  color: white;
+  padding: 1rem 1.5rem;
+  border-bottom: none;
+}
+
+.vulnerability-item {
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
   transition: all 0.3s ease;
 }
 
-.list-group-item:hover {
-  background-color: #f8f9fa;
+.vulnerability-item:hover {
+  border-color: #cbd5e0;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
 }
 
-.badge {
-  font-size: 0.8em;
-  padding: 5px 10px;
+.vulnerability-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.vulnerability-severity {
+  font-size: 0.8rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 50px;
+  font-weight: 700;
+}
+
+.vulnerability-details {
+  font-size: 0.95rem;
+  color: #4a5568;
+}
+
+.help-button {
+  border: 1px solid #cbd5e0;
+  color: #4a5568;
+  font-weight: 500;
+  padding: 0.35rem 0.9rem;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.help-button:hover {
+  background: #edf2f7;
+  border-color: #a0aec0;
+}
+
+.help-content {
+  background: #f8fafc;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* Download Button */
+.download-btn {
+  background: #4299e1;
+  color: white;
+  font-weight: 600;
+  padding: 0.75rem 1.75rem;
+  border-radius: 8px;
+  border: none;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 6px rgba(66, 153, 225, 0.3);
+}
+
+.download-btn:hover {
+  background: #3182ce;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(66, 153, 225, 0.4);
+}
+
+.download-btn:active {
+  transform: translateY(0);
+}
+
+/* No Report State */
+.no-report {
+  padding: 3rem;
+}
+
+.no-report-icon {
+  font-size: 3rem;
+  color: #cbd5e0;
+  margin-bottom: 1rem;
+}
+
+.no-report-text {
+  font-size: 1.1rem;
+  color: #a0aec0;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .report-card {
+    padding: 1.5rem;
+  }
+  
+  .report-title {
+    font-size: 1.75rem;
+  }
+  
+  .metric-box {
+    padding: 1.5rem 1rem;
+  }
+  
+  .metric-icon {
+    font-size: 2rem;
+  }
+  
+  .metric-value {
+    font-size: 1.25rem;
+  }
+  
+  .section-title {
+    font-size: 1.1rem;
+  }
 }
 </style>
